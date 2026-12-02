@@ -1,4 +1,4 @@
-# QuizzNaija – Nigeria Quiz Application
+# QuizzNaija – Nigerian Quiz Application
 
 # About the Project
 QuizzNaija is a simple interactive quiz application developed using Python and Tkinter. It tests users' knowledge of Nigeria through a series of multiple-choice questions.
