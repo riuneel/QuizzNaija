@@ -7,6 +7,9 @@ from tkinter import ttk
 # importing the question bank dictionary file
 import questionBank as qB
 
+# importing messagebox
+from tkinter import messagebox
+
 currentQuestion = 0
 totalQuestions = 5
 
@@ -17,13 +20,23 @@ app = tk.Tk()
 app.title("QuizzNaija")
 
 # set the dimensions (width x height in pixels)
-app.geometry("900x700")
+app.geometry("800x750")
 app.configure(bg="#f4f6fb")
+
+#notebook widget
+notebook = ttk.Notebook(app)
+notebook.pack(fill="both", expand=True)
+
+# tab frame, child of the Notebook
+main = ttk.Frame(notebook)
+
+# registering the frame, with the tab title "QuizzNaija"
+notebook.add(main, text="QuizzNaija")
 
 # WELCOME FRAME #
 
 welcomeFrame = tk.Frame(
-    app, padx=30, pady=30, relief="flat", bg="#FAFAFA"
+    main, padx=30, pady=30, relief="flat", bg="#FAFAFA"
 )  # a tkinter frame inside the main window
 welcomeFrame.pack(pady=200)  # to display the frame and to make it centered
 
@@ -48,9 +61,9 @@ subheader.pack(pady=8)
 
 def start_quiz():
     welcomeFrame.pack_forget()
-    quizFrame.pack(pady=200)
-    feedback.pack_forget()
+    quizFrame.pack(pady=(150,10))
     load_question()
+    actionFrame.pack()
 
 
 # .Button() is a button widget, command= connects a function, to a widget's supported action
@@ -83,8 +96,11 @@ style.configure(
 )
 
 # QUIZ FRAME #
-quizFrame = tk.Frame(app, bg="#FAFAFA", padx=20, pady=20)
+quizFrame = tk.Frame(main, bg="#FAFAFA", padx=15, pady=15)
 quizFrame.pack_forget()
+
+# ACTION FRAME
+actionFrame = tk.Frame(main, bg="#DBDAD6")
 
 # PROGRESS BAR
 progressBar = ttk.Progressbar(
@@ -108,12 +124,12 @@ questionHead = tk.Label(
 questionHead.pack()
 
 # STORING THE OPTIONS
-practice = tk.StringVar()
+correctOption = tk.IntVar(value=-1)
 optionOne = tk.Radiobutton(
     quizFrame,
-    variable=practice,
+    variable=correctOption,
     text="",
-    value="",
+    value=0,
     font=("Arial", 10, "normal"),
     fg="#000000",
     bg="#FAFAFA",
@@ -122,9 +138,9 @@ optionOne.pack(anchor="w")  # aligns the widget displayed to the left
 
 optionTwo = tk.Radiobutton(
     quizFrame,
-    variable=practice,
+    variable=correctOption,
     text="",
-    value="",
+    value=1,
     font=("Arial", 10, "normal"),
     fg="#000000",
     bg="#FAFAFA",
@@ -133,9 +149,9 @@ optionTwo.pack(anchor="w")
 
 optionThree = tk.Radiobutton(
     quizFrame,
-    variable=practice,
+    variable=correctOption,
     text="",
-    value="",
+    value=2,
     font=("Arial", 10, "normal"),
     fg="#000000",
     bg="#FAFAFA",
@@ -144,9 +160,9 @@ optionThree.pack(anchor="w")
 
 optionFour = tk.Radiobutton(
     quizFrame,
-    variable=practice,
+    variable=correctOption,
     text="",
-    value="",
+    value=3,
     font=("Arial", 10, "normal"),
     fg="#000000",
     bg="#FAFAFA",
@@ -166,27 +182,28 @@ def calculate_progress():
 
 # LOAD QUESTIONS
 def load_question():
-    feedback.pack_forget()
+    feedback.config(text="")
     if currentQuestion < totalQuestions:
-        practice.set("")  # refresh the selected option
+        correctOption.set(-1)  # refresh the selected option
         questionData = qB.questions[currentQuestion]  # first question dict
-        questionHead.configure(text=questionData["question"])
+        questionHead.configure(
+            text=f"Question {currentQuestion + 1} of {totalQuestions}\n"
+            f"{questionData['question']}"
+        )
 
         for q in range(4):
             optionWidgets[q].configure(
                 text=questionData["options"][q],
-                value=questionData["options"][q],
+                value=q,
                 state="normal",
             )
-        progressBar.configure(value=calculate_progress())
     else:
         return
 
 
 # NEXT QUESTION
 def next_question():
-    global answered
-    global currentQuestion
+    global answered, currentQuestion
 
     currentQuestion += 1
     answered = False
@@ -203,10 +220,13 @@ def score_percentage():
 # FINISH QUIZ
 def finish_quiz():
     quizFrame.pack_forget()
-    resultFrame.pack(pady=200)
+    actionFrame.pack_forget()
+    resultFrame.pack(pady=(150,10))
+    actionFrame.pack()
 
-    scoreLabel.configure(text=f"Your Score: {score}/5")
-    percentageLabel.configure(text=f"Percentage: {score_percentage()}%")
+    scoreLabel.configure(text=f"Your Score: {score}/{totalQuestions}")
+    percentageLabel.configure(text=f"Percentage: {score_percentage():.0f}%")
+    checkAnswer.configure(command=restart_quiz, text="Restart")
     display_message()
 
 
@@ -227,10 +247,12 @@ def display_message():
 # FEEDBACK
 feedback = tk.Label(
     quizFrame,
+    text="",
     font=("Arial", 12, "normal"),
     bg="#FAFAFA",
     fg="#000000",
 )
+feedback.pack(pady=5)
 
 
 answered = False
@@ -239,29 +261,31 @@ score = 0
 
 # CHECK ANSWER
 def check_answer():
-    global answered
-    global score
+    global answered, score
 
     if answered:
         return
 
-    selectedOption = practice.get()
+    selectedOption = correctOption.get()
     correctAnswer = qB.questions[currentQuestion]["answer"]
+    correctText = qB.questions[currentQuestion]["options"][correctAnswer]
 
-    feedback.pack(pady=5)
-
-    if selectedOption == "":
-        feedback.config(text="Please select an answer.", fg="#FF0000")
+    if selectedOption == -1:
+        messagebox.showinfo(
+            "No Answer Selected", "Please select an answer before continuing."
+        )
         return
     elif selectedOption == correctAnswer:
         feedback.config(text="Correct!", fg="#139707")
         answered = True
+        progressBar.configure(value=calculate_progress())
         score += 1
     else:
         feedback.config(
-            text=f"Incorrect, the correct answer is {correctAnswer}", fg="#FF0000"
+            text=f"Incorrect, the correct answer is {correctText}", fg="#FF0000"
         )
         answered = True
+        progressBar.configure(value=calculate_progress())
 
     for option in optionWidgets:
         option.configure(state="disabled")
@@ -274,7 +298,7 @@ def check_answer():
 
 # SUBMIT BUTTON
 checkAnswer = tk.Button(
-    quizFrame,
+    actionFrame,
     text="Submit",
     font=("Arial", 12, "normal"),
     command=check_answer,
@@ -288,7 +312,7 @@ checkAnswer = tk.Button(
 )
 checkAnswer.pack(pady=10)
 
-resultFrame = tk.Frame(app, bg="#FAFAFA", padx=30, pady=30)
+resultFrame = tk.Frame(main, bg="#FAFAFA", padx=30, pady=30)
 
 resultHead = tk.Label(
     resultFrame,
@@ -349,28 +373,16 @@ def restart_quiz():
     score = 0
     answered = False
 
-    practice.set("")
+    correctOption.set(-1)
     progressBar.configure(value=0)
     checkAnswer.configure(command=check_answer, text="Submit")
 
     resultFrame.pack_forget()
-    welcomeFrame.pack(pady=200)
+    actionFrame.pack_forget()
+    quizFrame.pack(pady=(150,10))
+    load_question()
+    actionFrame.pack()
 
-
-tryAgain = tk.Button(
-    resultFrame,
-    text="Try Again",
-    fg="#000000",
-    bg="#008751",
-    activebackground="#006B40",
-    activeforeground="#FFFFFF",
-    relief="raised",
-    cursor="hand2",
-    command=restart_quiz,
-    padx=5,
-    pady=5,
-)
-tryAgain.pack(side="bottom")
 
 # start the application window
 app.mainloop()
